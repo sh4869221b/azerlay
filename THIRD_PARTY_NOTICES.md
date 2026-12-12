@@ -24,7 +24,7 @@ the reviewed terms in `scripts/go-notice-policy.json`.
 | github.com/fswatcher/fswatcher v0.1.0 | MIT, Yasuhiro Matsumoto; `LICENSES/fswatcher-MIT.txt` | https://github.com/fswatcher/fswatcher/tree/v0.1.0 |
 | github.com/pelletier/go-toml/v2 v2.4.3 | MIT, Thomas Pelletier; `LICENSES/go-toml-MIT.txt` | https://github.com/pelletier/go-toml/tree/v2.4.3 |
 | github.com/ulikunitz/xz v0.5.18 | BSD-3-Clause, Ulrich Kunitz; `LICENSES/xz-BSD-3-Clause.txt` | https://github.com/ulikunitz/xz/tree/v0.5.18 |
-| github.com/urfave/cli/v3 v3.14.0 | MIT, urfave/cli maintainers; `LICENSES/urfave-cli-MIT.txt` | https://github.com/urfave/cli/tree/v3.14.0 |
+| github.com/urfave/cli/v3 v3.15.0 | MIT, urfave/cli maintainers; `LICENSES/urfave-cli-MIT.txt` | https://github.com/urfave/cli/tree/v3.15.0 |
 | golang.org/x/sys v0.51.0 | BSD-3-Clause, The Go Authors; `LICENSES/golang-BSD-3-Clause.txt` | https://github.com/golang/sys/tree/v0.51.0 |
 | github.com/ebitengine/purego v0.11.3 | Apache-2.0; `LICENSES/purego-Apache-2.0.txt` | https://github.com/ebitengine/purego/tree/v0.11.3 |
 | golang.org/x/sync v0.25.0 | BSD-3-Clause, The Go Authors; `LICENSES/golang-BSD-3-Clause.txt` | https://github.com/golang/sync/tree/v0.25.0 |
