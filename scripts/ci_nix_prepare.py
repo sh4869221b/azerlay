@@ -16,8 +16,8 @@ from pathlib import Path
 
 REVISION = "494ce7fd23ff6a5dff39e1fb11e9b6f2ac74bf25"
 NAR_HASH = "sha256-Ni0LBydzaCi8oek12r4mVreuFHqYlM1eTD6SfiENKfw="
-GO_URL = "https://go.dev/dl/go1.27.2.linux-amd64.tar.gz"
-GO_NAR_HASH = "sha256-cfmJqmWWpOFO5rSA0O74Wrw6C0a1mtyTTR3X7/fNbRc="
+GO_URL = "https://go.dev/dl/go1.27.5.linux-amd64.tar.gz"
+GO_NAR_HASH = "sha256-eKwQaltkaGEQHTI+oKGCxLO/t5JrcrZMOFvEBMleyg8="
 PINNED_INPUTS = {
     "nixpkgs": ({"type": "github", "owner": "NixOS", "repo": "nixpkgs", "rev": REVISION}, NAR_HASH),
     "go-sdk": ({"type": "tarball", "url": GO_URL}, GO_NAR_HASH),
@@ -25,7 +25,7 @@ PINNED_INPUTS = {
 FLAKES = {role: ".#devShells.x86_64-linux.ci-" + role for role in ("test", "build")}
 EVALUATION_FLAGS = ["--no-update-lock-file", "--no-allow-import-from-derivation"]
 EXPECTED_VERSIONS = {
-    "system": "x86_64-linux", "go": "1.27.2", "gtk4": "4.22.4",
+    "system": "x86_64-linux", "go": "1.27.5", "gtk4": "4.22.4",
     "glib": "2.88.3", "layerShell": "1.3.0", "sway": "1.12",
     "cairo": "1.18.4", "pango": "1.57.1", "grim": "1.5.0",
     "atspi": "2.60.6", "dbus": "1.16.2",

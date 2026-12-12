@@ -40,7 +40,7 @@ esac
             pins = dict(line.split('=', 1) for line in (ROOT / '.github/ci-tools.env').read_text().splitlines()
                         if line and not line.startswith('#'))
             env = dict(os.environ, PATH=str(binaries) + ':' + os.environ['PATH'],
-                       GO_COMMAND_LOG=str(root / 'commands'), TEST_GO_VERSION='go1.27.2',
+                       GO_COMMAND_LOG=str(root / 'commands'), TEST_GO_VERSION='go1.27.5',
                        GOTOOLCHAIN='local',
                        TEST_SOURCE='github.com/stefanb/go-tools@' + pins['STATICCHECK_VERSION'],
                        TEST_IMPORTER=pins['STATICCHECK_X_TOOLS_VERSION'])
@@ -56,7 +56,7 @@ esac
                                         'mod verify'])
 
     def test_wrong_toolchain_source_or_importer_stops_before_install(self):
-        for change in ({'TEST_GO_VERSION': 'go1.27.1'}, {'GOTOOLCHAIN': 'auto'},
+        for change in ({'TEST_GO_VERSION': 'go1.27.2'}, {'GOTOOLCHAIN': 'auto'},
                        {'TEST_SOURCE': 'github.com/other/go-tools@latest'},
                        {'TEST_SOURCE': 'github.com/stefanb/go-tools@latest'},
                        {'TEST_IMPORTER': 'v0.44.1'}):

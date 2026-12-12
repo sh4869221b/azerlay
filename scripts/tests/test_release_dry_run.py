@@ -36,7 +36,7 @@ class ReleaseDryRunTests(unittest.TestCase):
             for line in (self.repo / ".github/ci-tools.env").read_text().splitlines()
             if line.startswith("SYFT_VERSION=")
         )
-        for name, content in {"go": '#!/bin/sh\necho go1.27.2\n',
+        for name, content in {"go": '#!/bin/sh\necho go1.27.5\n',
                               "syft": f'#!/bin/sh\necho \'{{"version":"{self.syft_version}"}}\'\n'}.items():
             tool = self.tools / name
             tool.write_text(content)

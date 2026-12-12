@@ -28,7 +28,7 @@ class CacheKeyTests(unittest.TestCase):
             shutil.copyfile(ROOT / 'scripts/ci-staticcheck' / name, self.repo / 'scripts/ci-staticcheck' / name)
         self.env = dict(os.environ, PATH=str(self.repo / 'bin') + ':/usr/bin:/bin',
                         AZERLAY_NIX_CI='1', AZERLAY_NIX_BUILD_INPUTS='/nix/store/compiler\n/nix/store/gtk-dev')
-        self.mock('go', "printf '%s\\n' \"${TEST_GO_SETTINGS:-go1.27.2 linux amd64 cgo=1}\"")
+        self.mock('go', "printf '%s\\n' \"${TEST_GO_SETTINGS:-go1.27.5 linux amd64 cgo=1}\"")
         self.mock('cc', 'echo "${TEST_CC:-compiler}"; exit "${TEST_CC_STATUS:-0}"')
         self.mock('ld', 'echo "${TEST_LD:-linker}"')
         self.mock('pkg-config', 'echo "${TEST_PKG:-native-flags}"; exit "${TEST_PKG_STATUS:-0}"')

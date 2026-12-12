@@ -138,7 +138,7 @@ class ReleaseDryRunWorkflowTests(unittest.TestCase):
 
     def test_build_tools_are_pinned_and_publication_permissions_absent(self):
         build = JOBS["build"]
-        self.assertIn("go-version: 1.27.2", build)
+        self.assertIn("go-version: 1.27.5", build)
         self.assertIn("source .github/ci-tools.env", build)
         self.assertIn("python-jsonschema", build)
         self.assertIn('sha256sum -c -', build)
