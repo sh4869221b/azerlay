@@ -1,117 +1,70 @@
 # Azerlay
 
-Wayland-native Azeron profile and live input overlay for Linux.
+See your Azeron Cyborg II assignments and last-observed button presses over a
+Wayland game. The overlay starts hidden and keeps keyboard focus and pointer
+input with the application underneath. It reads the controller passively and
+leaves Azeron settings unchanged. Normal operation is offline with no telemetry.
+
+[Quick start](#quick-start) · [Installation](#native-installation) ·
+[Configuration](#configuration) · [Profiles](#profile-export-cli) ·
+[Labels](#game-profile-label-overrides) · [Devices](#device-cli) ·
+[Controls](#run-and-control-cli) · [Doctor](#doctor-cli) ·
+[Troubleshooting](#troubleshooting)
 
 ## Status
 
-The CLI can validate and save Azeron Software 2.0.2 profile
-exports. A successful `import` saves the exact export and a one-based selected
-profile ordinal; `profiles show` reads that saved selection in a later process.
-Configuration can also select one saved Software 2.0.2 local JSON definition by
-userData root, device and filename. Azerlay reads it without source writes,
-watches updates, and retains validated last-good state across failed updates
-and restart. This covers the observed subset, not all Software 2.x formats or
-the official UI's active/favorite selection. See
-[local profile configuration](docs/config.md#profile).
-`devices list` and `devices inspect` report qualified interface04 hidraw identity
-and read-only access without consuming reports. Their JSON schema is version2.
-The internal input library reads only USB `16d0:12f7:0111` and the qualified
-vendor descriptor, identifies 30 physical buttons independently of output
-assignments, and publishes immutable **last-observed** state. It never opens
-evdev nodes or sends device protocol requests. Official Azeron Software running
-in SOFTWARE mode is an explicit prerequisite; successful access does not prove
-notification initialization.
+The following setup is the v1 target. There is no published release assumed
+by this guide. Build a local package or archive from a source checkout.
 
-Initial, disconnected, reopened and invalidated state is unknown. A valid report
-establishes only the reported button's state. Detected counter discontinuity is
-conservative loss suspicion, not continuity proof; an undetected final lost
-release can leave stale state indefinitely. No timeout fabricates release.
-Managed reconnect retains the selected serial or, without serial, the same USB
-parent, while allowing hidraw renumbering. `run` connects those observations to
-the selected imported or local profile and explicit label overrides in the overlay.
-Live analog/output-key state and long/double/macro completion
-remain unsupported. Static profile labels, assignments, stick configuration and
-output candidates remain available. See [input recovery](docs/troubleshooting.md#internal-input-recovery)
-for lifecycle limits and the opt-in owner-operated hardware test.
+| Component | What to use |
+| --- | --- |
+| Desktop | Arch Linux or CachyOS on x86-64, Wayland and Hyprland with GTK4 and gtk4-layer-shell |
+| Device | Left-hand Cyborg II, USB `16d0:12f7:0111`, interface 04 with the supported HID descriptor |
+| Azeron | Software 2.0.2, displayed firmware 111. Keep the official software running in **SOFTWARE mode** for notifications. |
+| Profile | A supported 2.0.2 export or an explicitly selected saved JSON definition. Only the observed formats are supported. |
 
-Export normalization requires an explicitly
-attributed Software 2.0.2 export and the closed predicates in
-[binding conversion](docs/decisions/binding-conversion.md). Legacy numeric
-conversion is outside v1 and tracked in
-[Issue #102](https://github.com/sh4869221b/azerlay/issues/102).
+Azerlay can highlight 30 physical buttons without an active profile. Each
+button starts unknown, including after reconnect. Its highlight changes on a
+report for that button. A lost final release can leave it highlighted. A
+readable device alone cannot confirm that notifications are running. Live
+analog movement, output keys, and long, double or macro execution are outside
+the supported input data.
 
-An internal configuration package loads, validates, and watches TOML settings
-with last-good reload preservation. A same-user control socket and CLI can
-change requested visibility, request configuration reloads, select an active
-profile for the session, report status, and stop the application. `run` starts
-the application in foreground, coordinates duplicate starts, and safely recovers
-stale control sockets.
-It starts with a hidden GTK4 Layer Shell window and applies successful configuration
-reloads on the locked main OS thread. `show`, `hide`, and `toggle` control the
-live window; when mapped, its empty pointer input region lets pointer events
-reach the application below while keyboard focus remains below. Status reports
-requested visibility separately from whether the surface is mapped and whether
-the empty input-region call was applied. The call is not compositor
-acknowledgement. Rendering follows changed state at a maximum of 30, 60 or
-120 Hz; unchanged idle and status reads do not request redraws. Status reports
-measured raw-event and actual GTK draw rates, detected invalidations, runtime
-generation and degraded conditions. Software 2.0.2, displayed firmware 111 and
-SOFTWARE mode are documented operating prerequisites; the application does not
-request a confirmation or infer them from USB identity.
-`doctor` reads configuration, the next-start profile selection, and live socket
-status without changing state; unavailable backend checks remain warnings.
-
-The initial supported target is Linux/Wayland on x86-64 with left-hand Azeron
-Cyborg II, Arch/CachyOS, and Hyprland. Niri and right-hand
-Cyborg II are deferred beyond v1 and remain unverified. Ubuntu is excluded from
-v1; implementation and qualification are tracked in
-[Issue #98](https://github.com/sh4869221b/azerlay/issues/98).
-The [placement decision](docs/decisions/compositor-placement.md) records
-the measured Hyprland scope and a successful same-name headless return on the
-tested host. The cause of an earlier compositor crash remains unresolved.
-
-The normal overlay was confirmed above Cyberpunk 2077 on the tested Hyprland
-host in borderless mode. This completes the v1 game-display check; it does not
-qualify game performance or physical input-to-presentation latency. Direct
-Scanout, VRR, HDR, fullscreen mode comparisons, repeated benchmarks and
-Gamescope remain unverified, nonblocking post-v1 research in
-[Issue #132](https://github.com/sh4869221b/azerlay/issues/132). See the
-[game-display decision and preliminary measurements](docs/decisions/fullscreen-performance.md).
+The overlay appeared above Cyberpunk 2077 in borderless mode on Hyprland
+0.56.2 with GTK 4.22.5 and gtk4-layer-shell 1.3.0. A separate GTK test
+confirmed pointer pass-through and keyboard focus retention. In-game input
+delivery, latency, fullscreen, VRR, HDR, Direct Scanout and Gamescope behavior
+remain unverified. Niri, KDE, Ubuntu and right-hand models are outside v1.
+Sway is used for testing.
 
 ## Quick start
 
-1. Install a local build using [Native installation](#native-installation).
-   These commands use an unpublished local package or archive.
-2. Create a configuration with `schema_version = 1` and select an imported or
-   supported local profile; see [profile configuration](docs/config.md#profile)
-   and [configuration and optional autostart](#configuration-and-optional-autostart).
-3. For the imported-profile route, import an official Software 2.0.2 export
-   with an explicit profile ordinal; see [Profile export CLI](#profile-export-cli).
-4. In the active Wayland session, run `azerlay run --foreground`. From another
-   terminal, use `azerlay status --json` to inspect runtime state and `azerlay
-   show` to request visibility.
-5. Configure autostart only if desired, using the user-service or Hyprland
-   option in [Configuration and optional autostart](#configuration-and-optional-autostart).
+1. [Install Azerlay](#native-installation), connect your controller and start
+   the official software in SOFTWARE mode.
+2. [Create the configuration](#configuration-and-optional-autostart). The
+   minimum file contains just `schema_version = 1`.
+3. Run `azerlay devices list` and `azerlay doctor --json` as your usual user.
+   [Doctor](#doctor-cli) can return 1 for unimplemented checks.
+4. To show assignments, [import an export](#profile-export-cli) or
+   [choose a saved definition](#profile). You can skip this for highlights alone.
+5. Run `azerlay run --foreground` in your Wayland session. In another terminal
+   run `azerlay show`, then `azerlay status --json`. Use `azerlay hide` to hide
+   the overlay or `azerlay quit` to stop the process.
 
-The [compatibility matrix](docs/compatibility.md), [acceptance evidence](docs/acceptance.md),
-and [troubleshooting guide](docs/troubleshooting.md) describe the current scope,
-remaining proof gaps and recovery steps.
+For automatic startup, choose one of the [user service or Hyprland options](#configuration-and-optional-autostart).
 
 ## Native installation
 
-Local packaging targets Arch/CachyOS x86-64 and Hyprland. It packages the current
-behavior described above, including live profile and physical-button rendering.
-GTK4, gtk4-layer-shell and their native shared-library dependencies must be
-installed on the destination. The binary archive does not bundle them.
-There is no published release assumed by these commands. Azerlay-owned code is licensed under MIT; third-party terms remain applicable.
-The local smoke version `0.0.0` is not a published release. A manual,
-non-publishing candidate dry-run and its remaining distribution conditions are
-described in [CI documentation](docs/ci.md#manual-release-candidate-dry-run)
-and the [release-safety decision](docs/decisions/public-release-safety.md).
+The Arch package and manual archive both need GTK4, gtk4-layer-shell and
+their shared-library dependencies on the destination. The example version
+`0.0.0` identifies a local build.
 
-From a source checkout with the [development dependencies](#development):
+From a source checkout, install the build dependencies and use Go 1.27.x.
+Check `go version` before building.
 
 ```sh
+sudo pacman -S --needed base-devel go pkgconf gtk4 gtk4-layer-shell gobject-introspection pacman-contrib
+go version
 archive_dir=$(mktemp -d)
 scripts/package.sh 0.0.0 "$archive_dir"
 ```
@@ -123,26 +76,11 @@ Git metadata, `.omo`, or the output directory. Existing final archives are
 refused. Other versions must be explicit numeric dotted versions, optionally
 with a prerelease suffix.
 
-### Release candidate dry-run
-
-Maintainers can dispatch the manual `release-dry-run.yml` workflow from a
-candidate branch or tag. The selected workflow ref is the source revision used
-for the run; there is no separate revision input. Supply the candidate version
-without a leading `v` for a versioned tag (for example, tag `v1.2.3` requires
-version `1.2.3`). A successful dry-run provides source and binary archives,
-SPDX 2.3 JSON and matching license reports, `release-notes.md`, and
-`SHA256SUMS`; the workflow validates the SPDX schema and checks every listed
-checksum. It does not publish or sign the candidate. Signing and publication
-are later actions after the remaining conditions in the release-safety
-decision are resolved; AC-016 remains incomplete until public release and
-clean-environment installation evidence exists.
-
 ### Arch package
 
-Install the local build tools, then build as an ordinary user:
+Build as an ordinary user, then install the result with pacman.
 
 ```sh
-sudo pacman -S --needed base-devel go pkgconf gtk4 gtk4-layer-shell gobject-introspection pacman-contrib
 build_dir=$(mktemp -d)
 cp packaging/arch/PKGBUILD "$archive_dir/azerlay-0.0.0-source.tar.gz" "$build_dir/"
 (cd "$build_dir" && updpkgsums && makepkg --verifysource && makepkg --cleanbuild)
@@ -183,7 +121,7 @@ sudo udevadm control --reload-rules
 
 Reloading does not by itself reapply permissions to an existing node. Reconnect
 the device and enumerate again, or follow the
-[targeted permission checks](docs/troubleshooting.md#permission-checks-and-packaging-status).
+[targeted permission checks](#permission-checks).
 Do not install `io.github.@OWNER@.azerlay.desktop.in` as a launcher; application
 identity has not been finalized.
 
@@ -281,34 +219,183 @@ Then run `systemctl --user daemon-reload` and
 identified node as above. User configuration and saved imports are retained.
 Removing an ACL does not invalidate descriptors that were already open.
 
-## Development
+## Configuration
 
-Go 1.27.x, CGo, a C compiler, `pkgconf`, GTK4, gtk4-layer-shell, and
-`gobject-introspection` development files are required. On Arch/CachyOS:
+### File location
 
-```sh
-sudo pacman -S --needed go gcc pkgconf gtk4 gtk4-layer-shell gobject-introspection sway dbus
+`run` and `doctor` accept `--config PATH` or `--config=PATH`. Relative paths
+start in the current working directory. Without a path, Azerlay uses
+`$XDG_CONFIG_HOME/azerlay/config.toml` if the base is absolute, otherwise
+`$HOME/.config/azerlay/config.toml`. It never creates or rewrites this file.
+
+Use integer `schema_version = 1`. Omitted settings use the defaults below.
+Explicit zero, false and empty strings keep their supplied values. Unknown
+keys produce warnings. Invalid TOML, types, versions, ranges or enum values
+fail validation. Ranges include both endpoints. For example, to put a compact
+overlay in the upper-right corner, use this configuration.
+
+```toml
+schema_version = 1
+
+[overlay]
+anchor = "top-right"
+mode = "compact"
+opacity = 0.8
+
+[appearance]
+high_contrast = true
 ```
 
-Sway and D-Bus provide the isolated headless test session. Run the launcher as a
-non-root user; Sway is a test fixture, not a qualified product target. Hyprland
-is the v1 compositor target; Niri is deferred beyond v1 and remains unverified.
+### Device
 
-```sh
-scripts/test-wayland.sh go test -race -shuffle=on -count=1 ./...
-CGO_ENABLED=1 go build -o /tmp/azerlay ./cmd/azerlay
-go run ./cmd/azerlay version
+| Key | Default | Meaning and accepted values |
+| --- | --- | --- |
+| `device.model` | `"cyborg-ii"` | Device model; only `"cyborg-ii"`. |
+| `device.hand` | `"left"` | Hand; `"left"` or `"right"`. |
+| `device.serial` | `""` | Device serial identifier; an opaque string. |
+| `device.auto_reconnect` | `true` | Automatic reconnect setting; boolean. |
+
+Both `device.hand` values are accepted configuration, not a hardware-support
+claim. Formal v1 support is left-hand Cyborg II only; right-hand support is
+deferred beyond v1.
+
+### Input
+
+| Key | Default | Meaning and accepted values |
+| --- | --- | --- |
+| `input.source` | `"auto"` | Accepted legacy setting: `"auto"` or `"evdev"`; neither value starts evdev. Runtime input is raw-only. |
+| `input.refresh_hz` | `60` | Maximum changed-content render request frequency; integer `30`, `60`, or `120`. Idle does not request redraws. |
+| `input.show_ambiguous` | `true` | Ambiguous-input visibility setting; boolean. |
+
+### Profile
+
+| Key | Default | Meaning and accepted values |
+| --- | --- | --- |
+| `profile.source` | `"auto"` | Profile source setting; `"auto"`, `"imported"`, or `"local"`. |
+| `profile.selected_id` | `""` | Exact imported profile ID; an opaque string. |
+| `profile.local_store_path` | `""` | Azeron Software userData root; empty enables root detection. |
+| `profile.local_device` | `""` | Selected device directory component. |
+| `profile.local_profile_file` | `""` | Selected final filename, `profile_<id>.json`. |
+| `profile.game` | `"bodycam"` | Game identifier; an opaque string. |
+| `profile.watch` | `true` | Watch the selected local file; boolean. |
+
+The device and filename must both be empty or both supplied. Each is a single
+path component: absolute paths, separators, NUL, `.` and `..` are rejected.
+`selected_id` conflicts with a local pair or `source = "local"`; a local pair
+conflicts with `source = "imported"`. A root alone never selects a profile.
+
+```toml
+schema_version = 1
+[profile]
+source = "local"
+local_store_path = "/home/example/.config/Azeron Software"
+local_device = "example-device"
+local_profile_file = "profile_example-id.json"
 ```
+
+The root is userData, not `Storage` or a database directory. Relative explicit
+roots resolve once from the startup working directory, without environment or
+`~` expansion and without directory creation. An explicit root never searches
+elsewhere. An empty root checks absolute `$XDG_CONFIG_HOME/Azeron Software` and
+`$HOME/.config/Azeron Software`. Aliases of the same directory count once;
+two distinct roots containing the selected path are ambiguous.
+
+At startup, a nonempty `selected_id` must match exactly one imported profile ID;
+failure is sticky. Explicit `imported` uses the saved source and ordinal when
+the ID is empty. Explicit `local` loads only the exact ref or its matching durable
+last-good definition, with no implicit import fallback. `auto` tries the exact
+local ref, matching local last-good, saved imported selection, then the newest
+loadable single-profile import if saved selection is unavailable. Multi-profile
+imports without a saved ordinal are skipped. A corrupt import index remains a
+storage error. Local failure stays visible when initial auto fallback succeeds.
+
+Saved definitions live under
+`Storage/DevicesStorage/<device>/ProfileStorage/profile_<id>.json` within
+userData. The file must be a regular JSON file up to 16 MiB with a matching
+ID and a supported Software 2.0.2 change history. Azerlay reads it twice
+200 ms apart and accepts matching validated contents. It never follows the
+official UI's active or favorite selection or writes into Azeron storage.
+
+Azerlay saves the last valid definition in `$XDG_STATE_HOME/azerlay/last-good.json`
+or `$HOME/.local/state/azerlay/last-good.json`. It can restore that state
+on restart only for the same policy, root, device and file. Failed updates
+retain the last good profile and report degraded status. Disabling
+`profile.watch` leaves configuration watching enabled.
+
+### Overlay
+
+| Key | Default | Meaning and accepted values |
+| --- | --- | --- |
+| `overlay.monitor` | `""` | Monitor identifier; an opaque string. Empty means no explicit monitor selection; loading does not detect a monitor. |
+| `overlay.anchor` | `"bottom-right"` | Placement anchor; `"top-left"`, `"top"`, `"top-right"`, `"left"`, `"center"`, `"right"`, `"bottom-left"`, `"bottom"`, or `"bottom-right"`. |
+| `overlay.margin_x` | `24` | Horizontal margin; integer from `-16384` to `16384`. |
+| `overlay.margin_y` | `24` | Vertical margin; integer from `-16384` to `16384`. |
+| `overlay.scale` | `1.0` | Overlay scale; finite number from `0.25` to `4`. |
+| `overlay.opacity` | `0.88` | Opacity; finite number from `0` to `1`. |
+| `overlay.mode` | `"normal"` | Display density; `"compact"`, `"normal"`, or `"detailed"`. |
+| `overlay.show_profile_name` | `true` | Profile-name visibility setting; boolean. |
+| `overlay.show_status` | `true` | Status visibility setting; boolean. |
+| `overlay.show_unbound` | `false` | Unbound-control visibility setting; boolean. |
+
+### Appearance
+
+| Key | Default | Meaning and accepted values |
+| --- | --- | --- |
+| `appearance.theme` | `"dark"` | Theme; `"dark"` or `"light"`. |
+| `appearance.font_scale` | `1.0` | Font scale; finite number from `0.25` to `4`. |
+| `appearance.high_contrast` | `false` | High-contrast setting; boolean. |
+
+### Diagnostics
+
+| Key | Default | Meaning and accepted values |
+| --- | --- | --- |
+| `diagnostics.log_level` | `"info"` | Log level; `"error"`, `"warn"`, `"info"`, `"debug"`, or `"trace"`. |
+| `diagnostics.include_bindings` | `false` | Binding-diagnostics setting; boolean. Does not enable disclosure in `doctor`. |
+
+### Reloading settings
+
+Azerlay watches the configuration directory for edits and file replacement.
+Run `azerlay reload --json` to request a reload manually. Check
+`result.last_reload` in `azerlay status --json`. The request is applied when
+`config_generation` reaches the requested `request_generation`. Invalid edits
+retain the previous settings in memory. Fix the file and save it again.
+A watch failure requires a restart.
+
+Restart to change the configured profile source or selection. To switch
+imports just for the running session, use [profiles select](#run-and-control-cli).
+Game label overrides are reread on a successful configuration reload.
+
+### Overlay appearance
+
+Leave `overlay.monitor` empty for compositor placement. An explicit selector
+matches a unique connector first, then a unique description. A missing or
+ambiguous monitor keeps the overlay hidden until the selection is available.
+
+| Display | Meaning |
+| --- | --- |
+| Dashed outline and `?` | No confirmed physical observation |
+| Hollow dot | Last observed released |
+| Filled dot and thick outline | Last observed pressed |
+| Upper-right `-`, `?` or `A` | Static unbound, unknown or ambiguous assignment |
+
+Compact mode shows the primary label or the actual assignment if the label
+is empty. Normal adds a dedicated assignment line. Detailed adds triggers
+and other assignments as space permits. Long text may be shortened. The stick
+shows configured metadata only. `overlay.scale` sizes the overlay and
+`appearance.font_scale` sizes text. The refresh setting caps changed content,
+so idle periods do not require continuous redraws.
 
 ## Profile export CLI
 
-Both commands require exactly one source: a file, `-` for stdin, or literal
-`--text` input. Attribute the export with the exact supported Software release.
+Both `validate` and `import` take one source, either a file, `-` for stdin or
+literal `--text` input. Use the exact Software release that produced the export.
+Replace `profile.azeron` with your file and choose its one-based profile number.
+The example imports the first profile.
 
 ```sh
-azerlay validate --software-release 2.0.2 --text '{"id":"fixture","inputs":[]}' --json
-azerlay import --software-release 2.0.2 --profile-index 2 internal/profileadapter/testdata/bundle.input.json --json
-cat internal/profileadapter/testdata/single.input.json | azerlay validate --software-release 2.0.2 - --json
+azerlay validate --software-release 2.0.2 profile.azeron --json
+azerlay import --software-release 2.0.2 --profile-index 1 profile.azeron --json
+azerlay validate --software-release 2.0.2 - --json < profile.azeron
 ```
 
 `validate` lists every normalized profile and doesn't save state. `import`
@@ -393,9 +480,9 @@ including for `Unknown` values. Compact mode displays the assignment when the
 label is empty; normal and detailed modes show the assignment on a dedicated
 key line.
 
-The library supports explicit synchronous reload while retaining the last good
-catalog after an invalid edit. `run` loads the selected game's control overrides
-for overlay display.
+To use this example, set `game = "sample"` in the `[profile]` section of
+your main configuration. Run `azerlay reload` after editing overrides. Invalid
+edits leave the previous catalog active.
 
 ## Device CLI
 
@@ -412,9 +499,9 @@ are temporary locators and can change after reconnecting. Without a path,
 `inspect` includes relevant candidates and excluded siblings; with a path, it
 examines only that node. An explicit path never bypasses device matching.
 
-Support requires USB `16d0:12f7:0111`, interface04 and the qualified HID
-report descriptor in the
-[device identity decision](docs/decisions/device-identity.md#identity-and-grouping-contract).
+Support requires USB `16d0:12f7:0111`, interface 04 (`03/00/00`) and the
+exact supported HID descriptor. Look for vendor usage page `0xff01`, usage
+`0x0101` and unnumbered 64-byte reports in the inspection result.
 Matching nodes are grouped by their current USB device parent. A qualifying
 group remains visible when access is denied; a complete group means one
 interface04 was admitted, independently of read access. Other releases and Cyborg variants are not qualified.
@@ -424,8 +511,10 @@ exit `1` covers discovery, access, or output failure; invalid arguments exit
 `2`. Warnings alone do not fail an otherwise successful scan. Text results and
 warnings go to stdout, while errors go to stderr. `--json` emits one
 newline-terminated schema-version-2 object on stdout, including for usage
-errors, and retains partial results. See the
-[device CLI contract](docs/design-research.md#1711-devices-implemented) for fields.
+errors, and retains partial results. The device report
+contains `schema_version`, `command`, `ok`, `result` and `error`. When available,
+`result` contains `groups`, `nodes` and `diagnostics` arrays. Otherwise it is
+`null`. The first error diagnostic is also returned in `error`.
 
 List output omits serial and detailed metadata. **Inspect output includes serial
 values when available**, even without a path; review it before sharing. These
@@ -433,7 +522,7 @@ commands do not require a running instance or configuration and do not change
 permissions. Doctor and the device commands only check metadata and access; the
 raw-only runtime consumes reports and feeds last-observed physical-button state
 to the overlay. Readable access does not confirm notification initialization.
-See [device troubleshooting](docs/troubleshooting.md#device-discovery-and-permissions)
+See [device troubleshooting](#device-and-input-problems)
 for stable diagnostic codes and the limits of access and uaccess packaging validation.
 
 ## Run and control CLI
@@ -451,7 +540,7 @@ azerlay run --config config.toml --foreground
 ```
 
 Foreground execution is the default; omitting `--foreground` has the same effect.
-Without `--config`, the [default configuration path](docs/config.md#file-location)
+Without `--config`, the [default configuration path](#file-location)
 is used. Missing or invalid configuration is fatal; Azerlay does not create it.
 Startup requires a reachable Wayland display and Layer Shell support before it
 prints readiness. Display failure reports `ERR_RUNTIME_WAYLAND`; missing Layer
@@ -468,7 +557,7 @@ and use `azerlay status` and `azerlay profiles select`.
 local profile to the overlay. Initial and reopened snapshots are unknown. An
 undetected final lost release can leave the last observation stale, as described
 in [Status](#status). Live analog and output-key state remain unsupported. See
-[overlay appearance](docs/overlay.md).
+[overlay appearance](#overlay-appearance).
 A second `run` against a responsive instance
 prints its status and exits 0 without loading the second invocation's config.
 
@@ -510,12 +599,9 @@ same monitor or hide the overlay, then check status again. Live input and
 profile rendering are reflected in the overlay. A successful status response can still
 describe degraded state.
 
-Use matching client and server versions for the extended status response.
-Older strict clients may reject the new `overlay` field. Sway is used only as
-an isolated test fixture; it is not a qualified product target. Click-through
-and monitor recovery were exercised on the Hyprland v1 target; see
-[overlay troubleshooting](docs/troubleshooting.md#overlay-click-through-and-monitor-recovery)
-for the scope and remaining limits.
+Use matching client and server versions. Older clients may reject the
+`overlay` field. If the overlay stays hidden, check the
+[monitor and session settings](#overlay-and-session-problems).
 
 `reload` acknowledges acceptance. Inspect `status` for the eventual configuration
 result. With `auto` and `imported`, `profiles select` accepts an exact, unique
@@ -524,8 +610,31 @@ Its session-only selection survives configuration reloads and leaves persisted
 selection unchanged; `profiles show` continues to show the saved selection.
 The next controller initialization uses configuration and saved selection again.
 
-See the [control protocol](docs/control-protocol.md) for socket permissions,
-framing, status fields, errors, and lifecycle boundaries.
+When an ID or name matches multiple imports, selection fails without changing
+the active profile. Successful manual selection in `auto` stops local watching
+for this session. Use `--` before a selector starting with a dash.
+
+Control commands use the same user's `$XDG_RUNTIME_DIR/azerlay/control.sock`.
+Their JSON reports contain `schema_version`, `command`, `ok`, `result` and
+`error`. Exit 0 means the request succeeded, even for a degraded status.
+Operation or output failures exit 1 and usage errors exit 2. After a timeout
+or output failure, inspect status before repeating a command like `toggle`.
+
+### Reading live status
+
+In `azerlay status --json`, inspect these fields under `result`.
+
+| Field | Meaning |
+| --- | --- |
+| `visible`, `overlay` | Requested visibility and observed surface state |
+| `active_profile` | Active source, reference, one-based ordinal and name, or `null` |
+| `device` | Connected USB parent, or `null` |
+| `event_rate`, `render_rate` | Accepted physical reports and actual GTK draws per second. Unmeasured values are `null`. |
+| `dropped_count` | Detected invalidations, not an exact number of lost reports |
+| `last_reload` | Requested and applied config generations, parse and watch failures |
+| `degraded_reasons` | Diagnostics with a code, stage and reason |
+
+Status may include profile names, identifiers and paths. Review reports before sharing.
 
 ## Doctor CLI
 
@@ -544,8 +653,11 @@ configured profile in the report.
 
 Text reports go to stdout; text syntax errors go to stderr. `--json` returns one
 newline-terminated schema-versioned object, including for syntax errors, with
-no stderr output when writing succeeds. See the
-[doctor output contract](docs/design-research.md#174-doctor) for fields and codes.
+no stderr output when writing succeeds. The doctor report
+contains `schema_version`, `command`, `exit_code`, ordered `checks` and optional
+`profile_details`. Each check includes `category`, `code`, `summary`, a nullable
+`target`, `remediation` and `severity`. The highest severity determines the
+exit code. See [troubleshooting](#troubleshooting) for common codes.
 
 | Exit | Meaning |
 | --- | --- |
@@ -554,8 +666,8 @@ no stderr output when writing succeeds. See the
 | `2` | Diagnostic errors or invalid command arguments. |
 | `3` | Internal diagnostic or output failure. |
 
-A healthy current installation still returns `1`: library, Layer Shell and
-monitor checks are not implemented. Doctor schema version2 implements
+A healthy current installation still returns `1` because library, Layer Shell
+and monitor checks are not implemented. Doctor schema version 2 implements
 `device-discovery`, `permissions` and `hidraw-capabilities` through passive
 identity/access checks, without consuming reports. Missing devices and
 unsupported descriptors are warnings; ambiguous selection, permission and
@@ -572,28 +684,121 @@ exports, macros, profile IDs/names, storage hashes, and source-origin paths.
 Doctor never repairs configuration or storage, creates a runtime lock, removes
 a stale socket, or changes running visibility or selection.
 
-## Project documents
+## Troubleshooting
 
-- [Compatibility and qualification matrix](docs/compatibility.md)
-- [Acceptance evidence](docs/acceptance.md)
-- [System design and research](docs/design-research.md)
-- [Architecture principles](docs/architecture.md)
-- [Security principles](docs/security.md)
-- [Cyborg II device identity and permission decision](docs/decisions/device-identity.md)
-- [Troubleshooting for device, overlay, profile, configuration, session and socket failures](docs/troubleshooting.md)
-- [CI and synthetic fixture policy](docs/ci.md)
-- [Configuration schema and reload behavior](docs/config.md)
-- [Control protocol and CLI](docs/control-protocol.md)
-- [GitHub roadmap](https://github.com/sh4869221b/azerlay/milestone/1)
+Start with `azerlay doctor --json` for next-start settings and
+`azerlay status --json` for the running session. Check `degraded_reasons` even
+if status succeeds. Remove private data before sharing any output.
+
+### Device and input problems
+
+Run `azerlay devices list` after reconnecting. Hidraw numbers can change.
+With automatic reconnect enabled, Azerlay follows a unique serial or, when
+one is unavailable, the same USB parent. Reopening clears all observations.
+With `device.auto_reconnect = false`, restart after a disconnection. If the
+device is readable but no highlights appear, confirm that the official
+software is running in SOFTWARE mode. A missing final release can leave
+a button highlighted until a new observation or invalidation.
+
+| Code | Meaning and next step |
+| --- | --- |
+| `ERR_DEVICE_NOT_FOUND` | No qualifying node, or the requested path does not exist. Check the supported signature, connection, and current hidraw path. |
+| `ERR_DEVICE_UNSUPPORTED` | Identity, interface, or report descriptor fall outside the researched contract. Check inspect metadata against the linked decision; a different name or path does not enable support. |
+| `ERR_DEVICE_METADATA` | Required evidence could not be established, including malformed or contradictory metadata or failed identification queries. Check the connection and inspect the reported target. |
+| `ERR_DEVICE_PERMISSION` | Metadata access or a qualifying node's read-only probe was denied. Follow the session and packaging checks below. |
+| `ERR_DEVICE_DISCONNECTED` | A node disappeared during discovery. Reconnect and enumerate again. |
+| `WARN_DEVICE_ROOT` | Access results describe root, not the ordinary user. Check access as the ordinary active-session user. This warning alone does not change the exit status. |
+| `ERR_CLI_USAGE` | Invalid arguments. Use `azerlay devices --help` or the subcommand's `--help`. |
+| `ERR_DEVICE_AMBIGUOUS` | Multiple matching devices or interfaces; resolve the selection rather than choosing the first. |
+| `ERR_INPUT_READ` | Passive reading failed. Check the selected device and access; the manager retries. |
+| `ERR_INPUT_EVENT` | Malformed physical report; state is unknown until later valid observations. |
+| `ERR_INPUT_DROPPED` | Suspected counter discontinuity; older observations were invalidated. |
+
+### Permission checks
+
+Run as the ordinary user in the active local seat. Check
+`loginctl show-session "$XDG_SESSION_ID" -p Active -p Seat` for `Active=yes`
+and a local seat. Check the node ACL with `getfacl /dev/hidrawN` using the
+current node. Verify the targeted `71-azerlay.rules` is installed as described
+under [installation](#native-installation). Never grant all devices access,
+run Azerlay as root or join the `input` group to work around a permission error.
+
+Reconnect after fixing the session or rule. Alternatively, reapply the rule
+only to an identified, supported interface 04 node. Replace the example path
+with the one from discovery and check the inspection result before triggering.
+
+```sh
+node=/dev/hidrawN
+azerlay devices inspect "$node"
+if syspath=$(udevadm info --query=path --name="$node") && [ -n "$syspath" ]; then
+  sudo udevadm control --reload-rules
+  sudo udevadm trigger --action=change "/sys$syspath"
+  sudo udevadm settle
+fi
+```
+
+Run discovery again as the ordinary user. A successful open proves current
+access only. Changing ACLs does not invalidate already-open descriptors.
+
+### Profile problems
+
+Check `azerlay profiles show --json` for the saved import and `azerlay status
+--json` for the session. They can differ. Correct [profile settings](#profile)
+and restart after changing the source or file selection.
+
+| Diagnostic | Action |
+| --- | --- |
+| `ERR_IMPORT_UNSUPPORTED_VERSION` | Check the source software and the exact `--software-release 2.0.2` attribution. Do not relabel an export from another version. |
+| `ERR_IMPORT_ENCODING`, `ERR_IMPORT_LZMA_CORRUPT`, `ERR_IMPORT_LENGTH_MISMATCH` | Verify the file is readable. Export the complete profile again if it was truncated or corrupted. |
+| `ERR_IMPORT_LIMIT_EXCEEDED` | Export fewer profiles or reduce the input size. The source limit is 16 MiB and compressed data is limited to 8 MiB. |
+| `ERR_PROFILE_NOT_FOUND`, `ERR_PROFILE_AMBIGUOUS` | Choose an existing unique imported ID or name. For a new import, select a valid one-based ordinal. |
+| `ERR_PROFILE_STORAGE` | Preserve the original export. Check ownership and read access under the data directory before replacing anything. |
+| `ERR_PROFILE_SOURCE_UNAVAILABLE` | Check the source and its selectors. Local-only sessions cannot select imports. |
+| `ERR_PROFILE_LOCAL_READ` | Check the selected file is present, readable and stable. Save it again at the same path to retrigger watching. |
+| `ERR_PROFILE_LOCAL_UNSUPPORTED` | Check for incomplete JSON or unsupported history. For unsupported formats, export from Software 2.0.2, import the export, switch to `imported`, remove the local pair and restart. |
+| `ERR_PROFILE_LOCAL_WATCH` | Check the parent directory and restart to resume watching. |
+| `ERR_PROFILE_LOCAL_STATE` | Check the private state directory (0700), file (0600) and separation from Azeron userData. |
+
+### Overlay and session problems
+
+| Diagnostic | Action |
+| --- | --- |
+| `ERR_CONFIG_NOT_FOUND`, `ERR_CONFIG_INVALID` | Check the [path and schema](#file-location). Create a missing file or fix the existing one. |
+| `ERR_RUNTIME_WAYLAND` | Start in the active Wayland session. Verify `WAYLAND_DISPLAY` and `XDG_RUNTIME_DIR` and import the session environment for the user service. |
+| `ERR_LAYER_SHELL_UNAVAILABLE` | Check the compositor supports Layer Shell and inspect `pacman -Q gtk4 gtk4-layer-shell`. |
+| `OVERLAY_MONITOR_UNAVAILABLE` | Restore the selected monitor or change `overlay.monitor` to a unique connector and reload. |
+| `ERR_OVERLAY_SURFACE`, `ERR_OVERLAY_INPUT_REGION`, `ERR_OVERLAY_PLACEMENT` | Correct the placement or session issue, request `show` again and check `overlay.mapped` and `overlay.input_region_applied`. |
+
+Check `systemctl --user status azerlay.service` for missing libraries or an
+incorrect executable path. The optional service retries failures every two
+seconds. Stop it while correcting the configuration and start it again when
+ready. See [autostart](#configuration-and-optional-autostart).
+
+### Control socket problems
+
+| Diagnostic | Next check | Expected result |
+| --- | --- | --- |
+| `WARN_CONTROL_NOT_RUNNING`, `WARN_CONTROL_STALE`, or `ERR_CONTROL_UNAVAILABLE` | Check `azerlay status --json` and whether the intended foreground process or user service is running. Start the intended instance with `azerlay run --foreground` when none is running. | A responsive instance returns status. Azerlay performs its own stale-socket recovery at startup; do not remove a socket by hand. |
+| `ERR_CONTROL_RUNTIME` | Print `XDG_RUNTIME_DIR` and inspect its owner and mode with `stat -c '%U %a %n' "$XDG_RUNTIME_DIR"`. | The directory exists, belongs to the current user and is private. |
+| `ERR_CONTROL_PERMISSION` | Compare the account running the client with the instance owner; use the same user and runtime directory. | The control connection is permitted without changing socket modes. |
+| `ERR_CONTROL_TIMEOUT` | Read `azerlay status --json` before retrying the timed-out action. | Status shows whether the requested state has already changed. |
+| `ERR_CONTROL_VERSION` | Use a client and server that speak protocol version 1; use matching Azerlay builds for the extended status fields. | The control request is accepted and `status --json` includes the expected fields. |
+
+## Development
+
+Start with `AGENTS.md` in a source checkout. Implementation boundaries and
+verification commands live beside the code. Track open work in
+[GitHub Issues](https://github.com/sh4869221b/azerlay/issues) and published
+versions in [GitHub Releases](https://github.com/sh4869221b/azerlay/releases).
 
 ## License
 
 Azerlay-owned source, documentation and original schematic assets are licensed
 under the [MIT License](LICENSE). Third-party components retain their own terms;
 see [third-party notices and source availability](THIRD_PARTY_NOTICES.md).
-The license choice does not mark this checkout as a qualified public release.
-Remaining checks are recorded in the
-[release-safety decision](docs/decisions/public-release-safety.md).
+Release qualification includes [rights and privacy review](https://github.com/sh4869221b/azerlay/issues/154),
+[artifact and dependency review](https://github.com/sh4869221b/azerlay/issues/155)
+and [clean installation from a published build](https://github.com/sh4869221b/azerlay/issues/156).
 
 ## Trademark notice
 

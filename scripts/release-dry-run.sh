@@ -41,8 +41,8 @@ fi
 syft=${SYFT:-syft}
 schema=${SPDX_SCHEMA:?Set SPDX_SCHEMA to the pinned SPDX 2.3 schema file.}
 source "$repo_root/.github/ci-tools.env"
-if [[ $(go env GOVERSION) != go1.27.2 ]]; then
-  printf 'Release candidates require Go 1.27.2.\n' >&2
+if [[ $(go env GOVERSION) != go1.27.5 ]]; then
+  printf 'Release candidates require Go 1.27.5.\n' >&2
   exit 1
 fi
 if [[ $("$syft" version -o json | python3 -c 'import json,sys; print("v" + json.load(sys.stdin)["version"])') != "$SYFT_VERSION" ]]; then

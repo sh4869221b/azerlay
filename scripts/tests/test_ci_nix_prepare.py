@@ -123,7 +123,7 @@ class NixPreparationTests(unittest.TestCase):
     def test_sdk_source_redirects_and_flake_execution_are_rejected(self):
         mutations = [
             lambda x: x['nodes']['go-sdk']['original'].update(url='https://other.example/sdk.tar.gz'),
-            lambda x: x['nodes']['go-sdk']['locked'].update(url='https://go.dev/dl/go1.27.1.linux-amd64.tar.gz'),
+            lambda x: x['nodes']['go-sdk']['locked'].update(url='https://go.dev/dl/go1.27.2.linux-amd64.tar.gz'),
             lambda x: x['nodes']['go-sdk'].update(flake=True),
             lambda x: x['nodes']['go-sdk'].pop('flake'),
         ]
@@ -137,7 +137,7 @@ class NixPreparationTests(unittest.TestCase):
     def test_ci_go_versions_and_cache_keys_match(self):
         root = Path(__file__).parents[2]
         version = nix.EXPECTED_VERSIONS['go']
-        self.assertEqual(version, '1.27.2')
+        self.assertEqual(version, '1.27.5')
         for name in ('ci.yml', 'arch-ci.yml'):
             workflow = (root / '.github/workflows' / name).read_text()
             self.assertEqual(set(re.findall(r'go-version: (\S+)', workflow)), {version})
@@ -153,7 +153,7 @@ class NixPreparationTests(unittest.TestCase):
                 self.assertIn('-go-' + version + '-', key)
 
     def test_previous_go_version_is_rejected_before_dependency_fetch(self):
-        versions = {**nix.EXPECTED_VERSIONS, 'go': '1.27.1'}
+        versions = {**nix.EXPECTED_VERSIONS, 'go': '1.27.2'}
         commands = self.run_preparation(versions=versions)
         self.assertFalse(any(c[1] == 'build' for c in commands))
 

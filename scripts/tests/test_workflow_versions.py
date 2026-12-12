@@ -52,15 +52,15 @@ def validate_active_workflows(workflow_dir):
             values = inputs(step)
             refs = action_refs(step)
             if any(ref.startswith("actions/checkout@") for ref in refs):
-                require_checkout_boundary(step)
                 expected = CHECKOUT_REFS[filename]
                 if (expected is None and "ref" in values) or (expected is not None and values.get("ref") != expected):
                     raise AssertionError("Checkout must keep the reviewed ref for its workflow")
+                require_checkout_boundary(step, full_history=filename == "release-dry-run.yml")
             if any(ref.startswith(("actions/upload-artifact@", "actions/download-artifact@")) for ref in refs):
                 require_artifact_transfer(step)
             if any(ref.startswith("actions/setup-go@") for ref in refs):
                 require_action(step, "actions/setup-go")
-                if values.get("go-version") != "1.27.2" or values.get("cache") not in {"true", "false"}:
+                if values.get("go-version") != "1.27.5" or values.get("cache") not in {"true", "false"}:
                     raise AssertionError("Go version and cache ownership must be explicit")
                 if values["cache"] == "true" and values.get("cache-dependency-path", "").splitlines() != ["go.mod", "go.sum"]:
                     raise AssertionError("Go cache must track both module inputs")
@@ -80,7 +80,7 @@ class WorkflowVersionTests(unittest.TestCase):
                 names.add("actions/setup-go")
                 require_action(source, "actions/setup-go")
                 setup = next(step for step in steps(source) if any(ref.startswith("actions/setup-go@") for ref in action_refs(step)))
-                self.assertEqual(inputs(setup).get("go-version"), "1.27.2")
+                self.assertEqual(inputs(setup).get("go-version"), "1.27.5")
                 self.assertEqual(inputs(setup).get("cache"), "false")
             self.assertLessEqual(set(action_refs(source)), allowed_actions(*names))
             for step in steps(source):
@@ -278,7 +278,7 @@ class WorkflowVersionTests(unittest.TestCase):
                 path.write_text((ROOT / f".github/actions/{kind}-go-cache/action.yml").read_text())
             path = target / ".github/actions/native-go-cache/action.yml"
             original = path.read_text()
-            for version, cache in (("1.28.1", "false"), ("1.27.2", "true"), ("1.27.2", "false")):
+            for version, cache in (("1.28.1", "false"), ("1.27.5", "true"), ("1.27.5", "false")):
                 path.write_text(original + f"\n    - uses: actions/setup-go@v7\n      with:\n        go-version: {version}\n        cache: {cache}\n")
                 with self.subTest(version=version, cache=cache), patch(f"{__name__}.ROOT", target):
                     with self.assertRaises(AssertionError):

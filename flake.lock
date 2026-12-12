@@ -3,14 +3,14 @@
     "go-sdk": {
       "flake": false,
       "locked": {
-        "lastModified": 1790972883,
-        "narHash": "sha256-cfmJqmWWpOFO5rSA0O74Wrw6C0a1mtyTTR3X7/fNbRc=",
+        "lastModified": 1796421087,
+        "narHash": "sha256-eKwQaltkaGEQHTI+oKGCxLO/t5JrcrZMOFvEBMleyg8=",
         "type": "tarball",
-        "url": "https://go.dev/dl/go1.27.2.linux-amd64.tar.gz"
+        "url": "https://go.dev/dl/go1.27.5.linux-amd64.tar.gz"
       },
       "original": {
         "type": "tarball",
-        "url": "https://go.dev/dl/go1.27.2.linux-amd64.tar.gz"
+        "url": "https://go.dev/dl/go1.27.5.linux-amd64.tar.gz"
       }
     },
     "nixpkgs": {

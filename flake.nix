@@ -7,7 +7,7 @@
   # Upstream's prebuilt SDK is a hash-locked source, not a local Go build.
   # Native dependency outputs still require the official signed Nix cache.
   inputs.go-sdk = {
-    url = "https://go.dev/dl/go1.27.2.linux-amd64.tar.gz";
+    url = "https://go.dev/dl/go1.27.5.linux-amd64.tar.gz";
     flake = false;
   };
 

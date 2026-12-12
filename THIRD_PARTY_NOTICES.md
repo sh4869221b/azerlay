@@ -14,8 +14,8 @@ redistributing. Upstream source files retain their own copyright notices.
 
 These are the exact requirements in `go.mod`, including indirect requirements.
 The links identify corresponding upstream source, not a floating latest release.
-This table is maintained separately from the historical review above; see
-[the dependency-notice update and review policy](docs/ci.md#go-dependency-notices).
+The source checkout maintains this table with `scripts/go_notices.py` and
+the reviewed terms in `scripts/go-notice-policy.json`.
 
 <!-- BEGIN GENERATED GO MODULES -->
 | Component and version | Terms / notice file | Corresponding source |
@@ -33,8 +33,8 @@ This table is maintained separately from the historical review above; see
 
 The Go project additionally provides the patent grant reproduced in
 `LICENSES/golang-PATENTS.txt`. Runtime source and notices for the currently
-specified Go 1.27.2 toolchain are available at
-https://github.com/golang/go/tree/go1.27.2 ; see
+specified Go 1.27.5 toolchain are available at
+https://github.com/golang/go/tree/go1.27.5 ; see
 `LICENSES/go-runtime-BSD-3-Clause.txt` and `LICENSES/go-runtime-PATENTS.txt`.
 Record the actual toolchain when producing a release and update this entry if
 it differs. Check notices for bundled code/data inside modules as well as their
@@ -162,9 +162,11 @@ that a new packaging mode complies merely because it includes these notices.
 ## Assets, profiles and trademarks
 
 No official Azeron artwork, logos or fonts are intentionally included. The shipped
-layout is a JSON schematic; its factual provenance and remaining rights questions
-are recorded in `docs/decisions/cyborg-ii-physical-map.md` and
-`docs/decisions/public-release-safety.md`. MIT applies only to original expression
+layout uses original JSON schematic geometry informed by the observed Software
+2.0.2 layout, an owner-supplied screenshot and export, and owner-confirmed
+left-hand Cyborg II control positions. Review of the applicable software terms
+and schematic rights is tracked in [issue #154](https://github.com/sh4869221b/azerlay/issues/154).
+MIT applies only to original expression
 that the authors may license, not to third-party rights or trademarks.
 User-provided exports, labels, macros and private settings are not relicensed by
 this project and must not be added to public fixtures or release artifacts.

@@ -53,7 +53,7 @@ class LicensePackagingTests(unittest.TestCase):
                 "uname": '#!/bin/sh\ncase "$1" in -s) echo Linux;; -m) echo x86_64;; *) exit 1;; esac\n',
                 "pkg-config": "#!/bin/sh\nexit 0\n",
                 "go": '''#!/bin/sh
-if [ "$1" = env ] && [ "$2" = GOVERSION ]; then echo go1.27.2; exit 0; fi
+if [ "$1" = env ] && [ "$2" = GOVERSION ]; then echo go1.27.5; exit 0; fi
 if [ "$1" != build ]; then exit 90; fi
 while [ "$#" -gt 0 ]; do
   if [ "$1" = -o ]; then shift; printf 'synthetic packaging test, not an executable\\n' > "$1"; exit 0; fi
@@ -73,7 +73,7 @@ exit 91
                 env=env, capture_output=True, text=True,
             )
             self.assertEqual(result.returncode, 0, result.stderr)
-            expected = required_legal_files(ROOT) + ["CHANGELOG.md"]
+            expected = required_legal_files(ROOT) + ["README.md"]
             for archive in output.glob("*.tar.gz"):
                 with self.subTest(archive=archive.name), tarfile.open(archive) as packed:
                     for relative in expected:
@@ -89,7 +89,7 @@ exit 91
             source.mkdir(parents=True)
             for name in LEGAL + ["README.md"]:
                 shutil.copyfile(ROOT / name, source / name)
-            for name in ("LICENSES", "docs", "packaging"):
+            for name in ("LICENSES", "packaging"):
                 shutil.copytree(ROOT / name, source / name)
             (source / "azerlay").write_text("synthetic packaging test, not an executable\n")
             package = base / "package"
@@ -99,6 +99,8 @@ exit 91
                 env=env, capture_output=True, text=True,
             )
             self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual((package / "usr/share/doc/azerlay/README.md").read_bytes(),
+                             (ROOT / "README.md").read_bytes())
             for relative in required_legal_files(ROOT):
                 self.assertEqual((package / "usr/share/licenses/azerlay" / relative).read_bytes(), (ROOT / relative).read_bytes())
             self.assertFalse((package / "usr/share/applications").exists())
