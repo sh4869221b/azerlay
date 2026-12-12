@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-WORKFLOW = (ROOT / "docs/measurements/ci-136-comparison/workflows/ci-ubuntu.yml").read_text()
+WORKFLOW = (Path(__file__).resolve().parent / "fixtures/ci-ubuntu.yml").read_text()
 JOBS = dict(re.findall(r"^  ([a-z][a-z-]*):\n(.*?)(?=^  [a-z][a-z-]*:\n|\Z)", WORKFLOW.split("jobs:\n", 1)[1], re.M | re.S))
 
 

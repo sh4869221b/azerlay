@@ -123,11 +123,13 @@ def inputs(step):
     return normalized
 
 
-def require_checkout_boundary(step):
+def require_checkout_boundary(step, *, full_history=False):
     require_action(step, "actions/checkout")
     values = inputs(step)
     if values.get("persist-credentials") != "false":
         raise AssertionError("Checkout must not persist credentials")
+    if full_history and values.pop("fetch-depth", None) != "0":
+        raise AssertionError("Candidate release notes require full Git history")
     if values.keys() - {"persist-credentials", "ref"}:
         raise AssertionError("Checkout must keep reviewed origin, repository and credential inputs")
 

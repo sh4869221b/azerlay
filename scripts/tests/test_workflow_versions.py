@@ -52,10 +52,10 @@ def validate_active_workflows(workflow_dir):
             values = inputs(step)
             refs = action_refs(step)
             if any(ref.startswith("actions/checkout@") for ref in refs):
-                require_checkout_boundary(step)
                 expected = CHECKOUT_REFS[filename]
                 if (expected is None and "ref" in values) or (expected is not None and values.get("ref") != expected):
                     raise AssertionError("Checkout must keep the reviewed ref for its workflow")
+                require_checkout_boundary(step, full_history=filename == "release-dry-run.yml")
             if any(ref.startswith(("actions/upload-artifact@", "actions/download-artifact@")) for ref in refs):
                 require_artifact_transfer(step)
             if any(ref.startswith("actions/setup-go@") for ref in refs):

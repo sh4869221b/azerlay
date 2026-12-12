@@ -1,3 +1,7 @@
+// Command generate writes the two synthetic LZMA-Alone boundary fixtures.
+// Run "go run ./internal/profiledecode/testdata/generate" from the repository
+// root. The generated-files CI job checks that regeneration leaves the fixture
+// bytes unchanged. Ordinary tests only read the compressed files.
 package main
 
 import (
@@ -25,6 +29,8 @@ func main() {
 		{"zeros-64mib-plus-one.lzma", (64 << 20) + 1},
 	} {
 		var compressed bytes.Buffer
+		// An unknown size and explicit end marker force the decoder to enforce
+		// the output limit while decompressing the all-zero payload.
 		config := lzma.WriterConfig{
 			DictCap: lzma.MinDictCap, SizeInHeader: false, EOSMarker: true,
 		}

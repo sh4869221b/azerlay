@@ -73,7 +73,7 @@ exit 91
                 env=env, capture_output=True, text=True,
             )
             self.assertEqual(result.returncode, 0, result.stderr)
-            expected = required_legal_files(ROOT) + ["CHANGELOG.md"]
+            expected = required_legal_files(ROOT) + ["README.md"]
             for archive in output.glob("*.tar.gz"):
                 with self.subTest(archive=archive.name), tarfile.open(archive) as packed:
                     for relative in expected:
@@ -89,7 +89,7 @@ exit 91
             source.mkdir(parents=True)
             for name in LEGAL + ["README.md"]:
                 shutil.copyfile(ROOT / name, source / name)
-            for name in ("LICENSES", "docs", "packaging"):
+            for name in ("LICENSES", "packaging"):
                 shutil.copytree(ROOT / name, source / name)
             (source / "azerlay").write_text("synthetic packaging test, not an executable\n")
             package = base / "package"
@@ -99,6 +99,8 @@ exit 91
                 env=env, capture_output=True, text=True,
             )
             self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual((package / "usr/share/doc/azerlay/README.md").read_bytes(),
+                             (ROOT / "README.md").read_bytes())
             for relative in required_legal_files(ROOT):
                 self.assertEqual((package / "usr/share/licenses/azerlay" / relative).read_bytes(), (ROOT / relative).read_bytes())
             self.assertFalse((package / "usr/share/applications").exists())
