@@ -79,15 +79,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/renovate_notices.py publish --directory "$RUNNER_TEMP/notice-result"
-      # GITHUB_TOKEN-induced PR runs require approval. Explicit dispatch avoids
-      # that prompt and validates all existing gates on the resulting head.
-      - name: Dispatch existing normal CI on resulting head
-        if: steps.publish.outputs.changed == 'true'
+      # A GITHUB_TOKEN-generated notice commit can leave the PR event waiting
+      # for approval. The current event may already contain the correct table.
+      # In both cases run the same CI on the SHA validated by the publisher.
+      - name: Dispatch existing normal CI on validated head
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           BRANCH: ${{ github.event.pull_request.head.ref }}
-          EXPECTED_HEAD: ${{ steps.publish.outputs.commit }}
+          EXPECTED_HEAD: ${{ steps.publish.outputs.commit || github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
           actual=$(gh api "repos/$GH_REPO/git/ref/heads/$BRANCH" --jq .object.sha)
