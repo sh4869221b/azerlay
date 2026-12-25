@@ -66,10 +66,13 @@ func callPath(ctx context.Context, path string, method Method, params Params, ti
 }
 
 func transportError(ctx context.Context, err error) *Error {
-	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+	// A deadline may expire between calls to Err. Use a single observation
+	// so a deadline cannot be misclassified as generic cancellation.
+	ctxErr := ctx.Err()
+	if errors.Is(ctxErr, context.DeadlineExceeded) {
 		return NewError(ERR_CONTROL_TIMEOUT)
 	}
-	if ctx.Err() != nil {
+	if ctxErr != nil {
 		return NewError(ERR_CONTROL_UNAVAILABLE)
 	}
 	var safe *Error
