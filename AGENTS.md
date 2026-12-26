@@ -61,6 +61,12 @@ database, separate daemon, external network traffic or telemetry.
   [workflows](.github/workflows/) to [packaging](packaging/). Keep the
   [udev rule](packaging/udev/71-azerlay.rules) scoped to the admitted interface.
 
+MyGo Native UI is the selected migration target (#201). Keep the current
+GTK4/Cairo path as the working reference until #208 establishes parity.
+The [synthetic comparison](scripts/mygo-probe/) runs separately from the
+application. Preserve the Go input, profile, configuration and control
+boundaries through the migration. Do not introduce a WebView.
+
 ## Invariants across packages
 
 - Observe only qualified interface04 hidraw reports, read-only. Never use evdev,

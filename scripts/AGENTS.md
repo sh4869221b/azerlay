@@ -7,9 +7,20 @@ independent. The [package checker](ci_check_packages.py)
 checks test dependencies too. Its `--core-only` mode must run without GTK.
 Keep the CGo-disabled core tests separate from race-enabled runs. Use
 [test-wayland.sh](test-wayland.sh) for the isolated two-output native session.
+Keep session-bus activation limited to AT-SPI. Desktop portals can crash
+when the temporary compositor exits.
 Run the full Arch checks daily and before release. A cache hit never skips a
 quality check. The Ubuntu workflow in `tests/fixtures/` is historical test
 input only.
+
+## Rendering comparison
+
+[mygo-probe](mygo-probe/) is a separate Go module so that the candidate
+renderer and its dependencies stay out of the application build. Use the
+same synthetic input for both paths. Keep Layer Shell checks before showing
+any MyGo window. Compare against the root renderer samples and record
+measurement conditions and limitations in #201. Keep application integration
+and removal of old dependencies in #208.
 
 ## Dependencies
 
