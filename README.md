@@ -37,6 +37,47 @@ delivery, latency, fullscreen, VRR, HDR, Direct Scanout and Gamescope behavior
 remain unverified. Niri, KDE, Ubuntu and right-hand models are outside v1.
 Sway is used for testing.
 
+### Rendering roadmap
+
+The current executable uses GTK4 and Cairo. [MyGo Native UI](https://github.com/sh4869221b/azerlay/issues/201)
+is the selected direction for the next renderer. [Application integration](https://github.com/sh4869221b/azerlay/issues/208)
+will retain the current backend until the replacement passes the existing
+display and input checks, including [real-game verification](https://github.com/sh4869221b/azerlay/issues/151).
+No configuration or installation changes are needed for this decision.
+
+The optional [comparison programs](scripts/mygo-probe/) use synthetic data.
+They do not open the controller or load saved profiles. From a source
+checkout with Go 1.27.5, the native build dependencies, Sway and D-Bus, run
+the following as a non-root user.
+
+```sh
+out=$(mktemp -d)
+CGO_ENABLED=1 go -C scripts/mygo-probe build -o "$out/current" ./current
+CGO_ENABLED=0 go -C scripts/mygo-probe build -o "$out/" ./mygo ./monitor
+scripts/test-wayland.sh "$out/current"
+scripts/test-wayland.sh "$out/mygo"
+scripts/test-wayland.sh env PROBE_POSITIONS=1 "$out/monitor"
+```
+
+Run the binaries directly on Hyprland to compare the same synthetic scene.
+The MyGo probe defaults to CPU rendering. Run `MYGO_GPU=1 "$out/mygo"` to
+request GPU rendering. Both paths still need GTK4 and gtk4-layer-shell.
+The probes report process CPU, resident memory, available process GPU
+counters and time to the draw callback. These measurements exclude compositor
+work and physical input-to-screen latency.
+
+For a visual check, set `CAP=1` and choose a `SAMPLE` from
+[`TestRenderSamples`](internal/renderer/render_test.go), for example
+`CAP=1 SAMPLE=compact-light "$out/mygo"`. Compare with the fixed-size
+reference images from `AZERLAY_RENDER_QA_DIR="$out" go test -count=1 -run
+'^TestRenderSamples$' ./internal/renderer`. The live GTK probe uses its
+natural window size. To check reconnection, run `"$out/monitor"` with
+`PROBE_OUTPUT` set to a connector and optionally `PROBE_DESCRIPTION=1`
+to follow its description. Use virtual outputs for disconnect tests.
+
+See [the v1 roadmap](https://github.com/sh4869221b/azerlay/milestone/1)
+for remaining release checks.
+
 ## Quick start
 
 1. [Install Azerlay](#native-installation), connect your controller and start
