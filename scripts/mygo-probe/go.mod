@@ -5,7 +5,7 @@ go 1.27.5
 require (
 	github.com/diamondburned/gotk4/pkg v0.4.1
 	github.com/ebitengine/purego v0.11.3
-	github.com/egoist/mygo v1.0.0-beta.17
+	github.com/egoist/mygo v1.0.0-beta.18
 	github.com/sh4869221b/azerlay v0.0.0
 )
 
